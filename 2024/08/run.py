@@ -2,7 +2,6 @@ from collections import defaultdict
 from itertools import combinations
 from typing import DefaultDict
 import string
-from math import ceil
 
 ANT_CHARS = string.ascii_letters + string.digits
 

@@ -1,4 +1,4 @@
-from collections import defaultdict, Counter, deque
+from collections import defaultdict, deque
 
 
 class GridException(BaseException):
