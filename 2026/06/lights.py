@@ -198,35 +198,28 @@ def find_value(grid, value):
                 return r, c
 
 
+def calc_diff(point_1, point_2):
+    print(
+        f"point1={point_1} point2={point_2} {(point_1[0] - point_2[0], point_1[1] - point_2[1])}"
+    )
+    return (point_1[0] - point_2[0], point_1[1] - point_2[1])
+
+
 def validate_grid(grid, coordinates):
     coordinates_find = [
-        ((r, c), val)
-        for val_search in [1, 2, 3]
-        for r, col in enumerate(grid)
-        for c, val in enumerate(col)
-        if val_search == val
+        ((find_value(grid, val_search)), val_search) for val_search in [1, 2, 3]
     ]
 
-    def calc_diff(coordinates):
-        point_1 = coordinates[0][0]
-        point_2 = coordinates[1][0]
+    offset = calc_diff(coordinates[0][0], coordinates_find[0][0])
+    calc_diff(coordinates_find[0][0], coordinates_find[1][0])
+    for (c_test, val), (c_found, val2) in zip(coordinates, coordinates_find):
+        assert val == val2
 
-        print(
-            f"point1={point_1} point2={point_2} {(point_1[0] - point_2[0], point_1[1] - point_2[1])}"
-        )
-        return (point_1[0] - point_2[0], point_1[1] - point_2[1])
-
-    calc_diff(coordinates)
-    calc_diff(coordinates_find)
-
-    for (r, c), val in coordinates:
-        try:
-            if grid[r][c] != val:
-                return False
-        except IndexError:
+        print(f"{(c_found[0] + offset[0], c_found[1] + offset[1])} vs {c_test}")
+        if (c_found[0] + offset[0], c_found[1] + offset[1]) != c_test:
             return False
 
-    return True
+    return offset
 
 
 def reverse_edges(edges):
@@ -246,13 +239,10 @@ def search_grid(edges):
 
     for corner, edges_instance in product(corners, [edges, rev_edges]):
         grid = make_grid(edges_instance, corner)
-        if validate_grid(grid, checks):
-            return [
-                (r, c)
-                for r, col in enumerate(grid)
-                for c, val in enumerate(col)
-                if val == 2026
-            ]
+        offset = validate_grid(grid, checks)
+        if offset:
+            found = find_value(grid, 2026)
+            return found[0] + offset[0], found[1] + offset[1]
 
 
 if __name__ == "__main__":
