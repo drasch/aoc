@@ -1,62 +1,49 @@
-from io import StringIO
+from math import sqrt, ceil
 
 
-def make_password(seed, start, length):
-    needed_left = calc_needed_left(start)
-    fake_length = len(seed)
-    seed = bytearray(seed, "ascii")
-    last_slice = b""
-    slice = b""
-    pos = 0
-    size = pos + 1
-    while fake_length < start + length:
-        last_slice = slice
-
-        slice = seed[pos : pos + size][::-1]
-
-        if fake_length < needed_left + length * 2:
-            seed += slice
-
-        pos += 1
-        size += 1
-        fake_length += len(slice)
-        from random import randint
-
-        if randint(0, 10000) == 0:
-            from math import log10
-
-            print(f"pos: {pos} l:{fake_length} log: {log10(fake_length)}")
-
-    #    print(f"pos: {pos} size: {size}")
-    #     print(f"fl: {fake_length} len_slice: {len(slice)} slice: {slice}")
-    #
-    # print(
-    #     f"fl: {fake_length} len_slice: {len(last_slice + slice)} slice: {last_slice + slice}"
-    # )
-    return (last_slice + slice)[
-        fake_length - start - 2 : fake_length - start + length - 2
-    ]
+def calc_end_pos(seed, steps):
+    return int(seed + steps * (steps + 1) / 2 - 1)
 
 
-def test_make_password():
+def calc_steps(seed, pos):
+    b = 0.5
+    a = 0.5
+    c = seed - pos - 1
 
-    password = make_password("abcde", 60, 8)
-
-    assert password == b"dceacbed"
-
-
-def calc_needed_left(start):
-    from math import sqrt, ceil
-
-    return ceil(sqrt(1 + 4 * 2 * start) / 2)
+    discriminant = b**2 - 4 * a * c
+    root1 = (-b + sqrt(discriminant)) / (2 * a)
+    root2 = (-b - sqrt(discriminant)) / (2 * a)
+    return max(root1, root2)
 
 
-def test_calc_n():
+def test_calc_steps():
+    assert calc_steps(5, 14) == 4
+    assert calc_steps(5, 19) == 5
+    assert calc_steps(5, 25) == 6
+    assert calc_steps(5, 32) == 7
+    assert calc_steps(5, 40) == 8
+    assert calc_steps(5, 49) == 9
+    assert calc_end_pos(5, 9) == 49
+    assert calc_end_pos(5, 3) == 10
 
-    # start = 10**14
-    start = 60
-    assert calc_needed_left(start) == 11
-    assert calc_needed_left(10**14) == 14142136
+
+def calc_letter(seed, pos):
+
+    size = calc_steps(len(seed), pos)
+    offset = calc_end_pos(len(seed), ceil(size)) - pos
+
+    new_pos = ceil(size) + offset - 1
+
+    # print(f"<size={size} offset={offset} new_pos={new_pos}>")
+
+    if new_pos < len(seed):
+        return seed[new_pos]
+
+    return calc_letter(seed, new_pos)
+
+
+def test_calc_next_spot():
+    assert calc_letter("abcde", 49) == "e"
 
 
 if __name__ == "__main__":
@@ -65,4 +52,8 @@ if __name__ == "__main__":
         line.strip().split(": ")[1] for line in f.readlines() if ":" in line
     ]
 
-    print(make_password(seed, int(start) + 10**14, int(length)))
+    make = ""
+    for i in range(int(length)):
+        pos = i + int(start) + 10**14 - 1
+        make += calc_letter(seed, pos)
+    print(make)
