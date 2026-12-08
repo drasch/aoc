@@ -44,23 +44,6 @@ def find_sides(edges, start):
     return top, left, right
 
 
-def shortest_path(start, end, edges, width, visited):
-    # print(f"start={start}, end={end}, next={edges[start]}, visited={visited}")
-    if width == 0:
-        return None
-
-    for next_node in edges[start]:
-        if next_node in visited:
-            continue
-        if next_node == end:
-            return [start, end]
-
-        path = shortest_path(next_node, end, edges, width - 1, visited | set([start]))
-
-        if path is not None:
-            return [start, *path]
-
-
 def make_grid(edges, corner):
     top, left, right = find_sides(edges, corner)
     rows = [top]
@@ -74,7 +57,6 @@ def make_grid(edges, corner):
             next_node = remaining.pop()
             assert row[-1] in edges[next_node]
             row.append(next_node)
-        # row = shortest_path(left[i], right[i], edges, width, visited)
         assert row[-1] == right[i]
         rows.append(row)
         visited |= set(row)
