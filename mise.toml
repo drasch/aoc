@@ -4,3 +4,7 @@ uv = "latest"
 
 [env]
 _.python.venv = { path = ".venv", create = true }
+
+[tasks.install]
+description = "Install python packages from requirements.txt"
+run = "uv pip install -r requirements.txt"
