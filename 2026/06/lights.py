@@ -1,10 +1,86 @@
 from collections import defaultdict
+from itertools import product
 from functools import reduce
+
+
+def find_row(node, edges, visited, down=False, flip=False):
+    choices = edges[node]
+
+    choices = [
+        edge for edge in sorted(edges[node], key=lambda n: len(edges[n])) if not visited
+    ]
+
+    if down ^ flip:
+        return choices[-1]
+    else:
+        return choices[1]
+
+
+def find_side(edges, start, visited):
+    # print(f"<start={start} visited={visited}>")
+    side = [start]
+    current_node = start
+    while True:
+        next_node, *_ = [
+            n
+            for n in edges[current_node]
+            if len(edges[n]) <= 3 and n not in visited and n not in side
+        ]
+        side.append(next_node)
+        current_node = next_node
+        if len(edges[current_node]) == 2:
+            break
+
+    return side
+
+
+def find_sides(edges, start):
+
+    top = find_side(edges, start, set())
+
+    left = find_side(edges, top[0], set(top))
+    right = find_side(edges, top[-1], set(top))
+
+    return top, left, right
+
+
+def shortest_path(start, end, edges, width, visited):
+    # print(f"start={start}, end={end}, next={edges[start]}, visited={visited}")
+    if width == 0:
+        return None
+
+    for next_node in edges[start]:
+        if next_node in visited:
+            continue
+        if next_node == end:
+            return [start, end]
+
+        path = shortest_path(next_node, end, edges, width - 1, visited | set([start]))
+
+        if path is not None:
+            return [start, *path]
+
+
+def make_grid(edges, corner, width):
+    top, left, right = find_sides(edges, corner)
+    rows = [top]
+
+    visited = set(top)
+    for i in range(1, len(left)):
+        row = [left[i]]
+        for j in range(1, len(top)):
+            remaining = set(edges[rows[i - 1][j]]) - visited
+            assert len(remaining) == 1
+            row.append(remaining.pop())
+        # row = shortest_path(left[i], right[i], edges, width, visited)
+        rows.append(row)
+        visited |= set(row)
+
+    return rows
 
 
 def find_middle(edges, corners, borders):
     width = (2 * len(corners) + len(borders)) // 4
-    print(width)
 
     middle = width - 1  # // 2
 
@@ -13,8 +89,6 @@ def find_middle(edges, corners, borders):
 
     for start in radius_nodes.keys():
         for _ in range(middle):
-            # print(nodes)
-            # print(visited)
             next_nodes = {
                 next_node
                 for node in iter(radius_nodes[start])
@@ -25,7 +99,6 @@ def find_middle(edges, corners, borders):
             radius_nodes[start] = next_nodes
 
     result = reduce(lambda x, y: x & y, radius_nodes.values())
-    # print(result)
 
     return result
 
@@ -78,11 +151,87 @@ def test_preprocess_graph():
         assert i in borders
 
 
-def test_find_border():
+def test_find_middle():
     edges = parse_input(INPUT.split())
     corners, borders = preprocess_graph((edges))
     nodes = find_middle(edges, corners, borders)
     assert nodes == {6}
+
+
+def test_find_side():
+    edges = parse_input(INPUT.split())
+    # corners, borders = preprocess_graph((edges))
+
+    side = find_side(edges, 4, set([1]))  # force "right"
+    assert side == [4, 9, 2]
+
+    side = find_side(edges, 4, set([9]))  # force "down"
+    assert side == [4, 1, 3]
+
+    side = find_side(edges, 2, set([9]))  # force "down"
+    assert side == [2, 5, 7]
+
+    top, left, right = find_sides(edges, 4)
+    assert top == [4, 1, 3]
+    assert left == [4, 9, 2]
+    assert right == [3, 8, 7]
+
+
+def test_make_grid():
+    edges = parse_input(INPUT.split())
+    corners, borders = preprocess_graph((edges))
+
+    grid = [[2, 5, 7], [9, 6, 8], [4, 1, 3]]
+    assert grid == make_grid(edges, list(corners)[0], 3)
+
+
+def validate_grid(grid, coordinates):
+    coordinates_find = [
+        ((r, c), val)
+        for r, col in enumerate(grid)
+        for c, val in enumerate(col)
+        if val in [1, 2, 3]
+    ]
+
+    def calc_diff(coordinates):
+        point_1 = coordinates[0][0]
+        point_2 = coordinates[1][0]
+        print(
+            f"point1={point_1} point2={point_2} {(point_1[0] - point_2[0], point_1[1] - point_2[1])}"
+        )
+
+    # calc_diff(coordinates)
+    calc_diff(coordinates_find)
+
+    for (r, c), val in coordinates:
+        try:
+            if grid[r][c] != val:
+                return False
+        except IndexError:
+            return False
+
+    return True
+
+
+def search_grid(edges):
+    corners, borders = preprocess_graph((edges))
+    corners = list(corners)
+    width = (2 * len(corners) + len(borders)) // 4
+    print(width)
+
+    checks = (((47, 30), 1), ((29, 59), 2), ((56, 35), 3))
+
+    rev_edges = dict({n: list(reversed(edges)) for n, edges in edges.items()})
+
+    for corner, edges_instance in product(corners, [edges, rev_edges]):
+        grid = make_grid(edges_instance, corner, width)
+        if validate_grid(grid, checks):
+            return [
+                (r, c)
+                for r, col in enumerate(grid)
+                for c, val in enumerate(col)
+                if val == 2026
+            ]
 
 
 if __name__ == "__main__":
@@ -91,3 +240,5 @@ if __name__ == "__main__":
     corners, borders = preprocess_graph((edges))
     result = find_middle(edges, corners, borders)
     print(result)
+
+    print(search_grid(edges))
