@@ -263,3 +263,16 @@ def test_find2():
     g.fill()
 
     assert ["".join(l) for l in g.grid] == [l.strip() for l in TEST_GRID2_FILLED]
+
+
+def test_cost1():
+    g = make1()
+    g.fill()
+    assert g.cost() == 290521
+
+
+def test_find2():
+    g = Grid(TEST_GRID2)
+    g.fill()
+
+    assert g.cost() == 1853455

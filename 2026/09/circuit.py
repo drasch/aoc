@@ -1,6 +1,8 @@
-from collections import deque
+from collections import deque, defaultdict
 DIRS = ((-1,0),(0,1), (1, 0), (0, -1))
 
+
+COSTS = {"|": 2 , "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
 
 
 EXIT_DATA = ((".", (0,1,2,3)),
@@ -22,6 +24,8 @@ def pos_add(pos1, pos2):
 
 class Grid:
     grid: list[str]
+    rows: int
+    cols: int
 
     candidates: deque[tuple[int,int]]
 
@@ -141,6 +145,12 @@ class Grid:
         self.find_inferrable()
         while len(self.candidates)>0:
             self.fill_inferrable()
+
+    def cost(self):
+        costs = defaultdict(int, COSTS)
+
+        return sum([costs[self[(r,c)]] * (1+ r + 1000*c) for r in range(self.rows) for c in range(self.cols)])
+
 
 
 
